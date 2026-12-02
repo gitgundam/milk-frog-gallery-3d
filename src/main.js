@@ -39,6 +39,8 @@ const wingNav = document.getElementById('wing-nav');
 const btnCatalog = document.getElementById('btn-catalog');
 const btnTour = document.getElementById('btn-tour');
 const tourLabel = document.getElementById('tour-label');
+const btnView = document.getElementById('btn-view');
+const viewLabel = document.getElementById('view-label');
 const btnAudio = document.getElementById('btn-audio');
 const audioLabel = document.getElementById('audio-label');
 const audioIconOff = document.getElementById('audio-icon-off');
@@ -116,7 +118,7 @@ setTimeout(() => {
 }, 2500);
 
 // Navigation Controller, Minimap & Audio
-const controller = new GalleryController(camera, renderer.domElement, colliders);
+const controller = new GalleryController(camera, renderer.domElement, colliders, scene);
 const audio = new GalleryAudio();
 
 let activeHall = 'atrium';
@@ -188,6 +190,16 @@ btnTour.addEventListener('click', () => {
     });
     controller.startTour(paintingEntries, bestIdx);
   }
+});
+
+// Third-Person / First-Person Camera Toggle
+controller.onModeChange = (mode) => {
+  btnView.classList.toggle('active', mode === 'third');
+  viewLabel.textContent = mode === 'third' ? '第三人称' : '第一人称';
+};
+
+btnView.addEventListener('click', () => {
+  controller.toggleMode();
 });
 
 // Ambient Audio Toggle
@@ -333,7 +345,7 @@ renderer.domElement.addEventListener('click', (e) => {
   const ndc = controller.isPointerLocked ? centerNDC : pointerNDC;
   raycaster.setFromCamera(ndc, camera);
   const hits = raycaster.intersectObjects(interactables, false);
-  if (hits.length > 0 && hits[0].distance < 11) {
+  if (hits.length > 0 && hits[0].distance < 14) {
     const idx = hits[0].object.userData.paintingIndex;
     openModal(idx);
     return;
@@ -366,6 +378,8 @@ window.addEventListener('keydown', (e) => {
     openCatalog();
   } else if (e.code === 'KeyT') {
     btnTour.click();
+  } else if (e.code === 'KeyV') {
+    controller.toggleMode();
   } else if (e.code === 'KeyM') {
     btnAudio.click();
   }
@@ -393,8 +407,8 @@ function animate() {
 
   controller.update(dt);
 
-  // Update active hall badge & wing nav highlight
-  const hall = detectHall(camera.position.x, camera.position.z);
+  // Update active hall badge & wing nav highlight (based on Milk Frog's position)
+  const hall = detectHall(controller.playerPos.x, controller.playerPos.z);
   if (hall !== activeHall) {
     activeHall = hall;
     const meta = HALL_META[hall];
@@ -405,11 +419,11 @@ function animate() {
     });
   }
 
-  // Center-screen raycast for hover crosshair & auto-marking visited paintings
+  // Raycast for hover crosshair & auto-marking visited paintings
   if (controller.enabled && !modalOpen && !catalogOpen) {
     raycaster.setFromCamera(controller.isPointerLocked ? centerNDC : pointerNDC, camera);
     const hits = raycaster.intersectObjects(interactables, false);
-    if (hits.length > 0 && hits[0].distance < 9.5) {
+    if (hits.length > 0 && hits[0].distance < 13) {
       const idx = hits[0].object.userData.paintingIndex;
       const entry = paintingEntries[idx];
       hoveredEntry = entry;
@@ -417,7 +431,7 @@ function animate() {
       hoverLabel.classList.remove('hidden');
       hoverTitle.textContent = entry.data.zh;
       hoverSub.textContent = `${entry.data.artist} (${entry.data.year}) · 点击或按 E 赏画`;
-      if (hits[0].distance < 5.2) {
+      if (hits[0].distance < 7.5) {
         markVisited(entry);
       }
     } else {
@@ -427,8 +441,8 @@ function animate() {
     }
   }
 
-  // Render live 2D minimap
-  minimap.render(camera.position, controller.yaw, activeHall);
+  // Render live 2D minimap using Milk Frog's world position
+  minimap.render(controller.playerPos, controller.yaw, activeHall);
 
   renderer.render(scene, camera);
 }

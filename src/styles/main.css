@@ -181,6 +181,54 @@ html, body {
   height: 18px;
 }
 
+.entrance-author {
+  margin-top: 18px;
+  display: flex;
+  justify-content: center;
+}
+
+.github-showcase-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 20px;
+  border: 1px solid rgba(212, 176, 106, 0.55);
+  background: rgba(212, 176, 106, 0.1);
+  color: var(--gold-bright);
+  text-decoration: none;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.github-showcase-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.github-showcase-btn .github-arrow {
+  opacity: 0.8;
+  font-size: 12px;
+}
+
+.github-showcase-btn:hover {
+  background: rgba(212, 176, 106, 0.22);
+  border-color: var(--gold-bright);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(212, 176, 106, 0.22);
+}
+
+.hud-github-pill {
+  text-decoration: none;
+  border-color: rgba(212, 176, 106, 0.5);
+  background: rgba(212, 176, 106, 0.14);
+  color: var(--gold-bright);
+}
+
+.hud-github-pill svg {
+  color: var(--gold-bright);
+}
+
 .entrance-controls-grid {
   margin-top: 28px;
   padding-top: 20px;
