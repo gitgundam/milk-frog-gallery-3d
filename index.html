@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>奶蛙油画美术馆 · MUSÉE DU MILK FROG 3D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Serif+SC:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/styles/main.css" />
+</head>
+<body>
+  <!-- 3D WebGL Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Entrance / Loading Overlay -->
+  <div id="entrance-overlay" class="entrance-overlay">
+    <div class="entrance-backdrop"></div>
+    <div class="entrance-card">
+      <div class="entrance-eyebrow">MUSÉE DU MILK FROG · 3D VIRTUAL EXHIBITION</div>
+      <h1 class="entrance-title">奶蛙油画美术馆</h1>
+      <p class="entrance-subtitle">
+        跨越五百年西方艺术史的 <strong>44 幅</strong> 奶蛙油画珍藏<br />
+        五大沉浸式展厅 · 自由漫游 · 近距离赏画
+      </p>
+
+      <div class="entrance-wings">
+        <span>中庭 · 镇馆之宝</span>
+        <span>文艺复兴与巴洛克</span>
+        <span>洛可可与浪漫主义</span>
+        <span>写实与拉斐尔前派</span>
+        <span>印象派与现代艺术</span>
+      </div>
+
+      <div id="loading-area" class="loading-area">
+        <div class="loading-bar-track">
+          <div id="loading-bar-fill" class="loading-bar-fill"></div>
+        </div>
+        <div id="loading-text" class="loading-text">正在布展挂画 (0 / 44)...</div>
+      </div>
+
+      <button id="enter-btn" class="enter-btn" disabled>
+        <span>进入 3D 美术馆</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+
+      <div class="entrance-controls-grid">
+        <div><kbd>W A S D</kbd> 或 <kbd>↑ ↓ ← →</kbd> 移动漫游</div>
+        <div><kbd>鼠标移动</kbd> 或 <kbd>按住拖拽</kbd> 环顾四周</div>
+        <div><kbd>点击画作</kbd> 或 <kbd>E</kbd> 近距离赏画</div>
+        <div><kbd>Shift</kbd> 加速行走 · <kbd>ESC</kbd> 释放鼠标</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live HUD -->
+  <div id="hud" class="hud hidden">
+    <!-- Top Left: Current Hall Badge -->
+    <div class="hud-top-left">
+      <div class="hall-badge">
+        <div class="hall-badge-en" id="current-hall-en">GRAND ATRIUM</div>
+        <div class="hall-badge-zh" id="current-hall-zh">中庭 · 镇馆之宝厅</div>
+      </div>
+      <div class="hud-actions">
+        <button id="btn-catalog" class="hud-pill" title="浏览全部 44 幅展品目录 (C)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>画作目录 (<span id="visited-count">0</span>/44)</span>
+        </button>
+        <button id="btn-tour" class="hud-pill" title="开启自动漫游导览 (T)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span id="tour-label">自动导览</span>
+        </button>
+        <button id="btn-audio" class="hud-pill" title="切换展厅背景音乐 (M)">
+          <svg id="audio-icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+          <svg id="audio-icon-on" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <span id="audio-label">静音</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Top Right: Architectural Minimap -->
+    <div class="hud-top-right">
+      <div class="minimap-card">
+        <canvas id="minimap-canvas" width="184" height="184"></canvas>
+        <div class="minimap-caption">展厅平面图 · 点击房间直达</div>
+      </div>
+    </div>
+
+    <!-- Center Crosshair & Artwork Hover Tooltip -->
+    <div id="crosshair" class="crosshair">
+      <div class="crosshair-dot"></div>
+      <div id="hover-label" class="hover-label hidden">
+        <div class="hover-title" id="hover-title">星月奶蛙夜</div>
+        <div class="hover-sub" id="hover-sub">Vincent van Gogh · 点击或按 E 赏画</div>
+      </div>
+    </div>
+
+    <!-- Bottom Center: Wing Teleport Bar & Controls Hint -->
+    <div class="hud-bottom">
+      <div class="wing-nav" id="wing-nav">
+        <button class="wing-btn active" data-hall="atrium">中庭</button>
+        <button class="wing-btn" data-hall="renaissance_baroque">文艺复兴与巴洛克</button>
+        <button class="wing-btn" data-hall="rococo_romantic">洛可可与浪漫主义</button>
+        <button class="wing-btn" data-hall="realism_preraph">写实与拉斐尔前派</button>
+        <button class="wing-btn" data-hall="impression_modern">印象派与现代艺术</button>
+      </div>
+      <div class="controls-bar">
+        <span><kbd>WASD</kbd> 移动</span>
+        <span><kbd>拖拽</kbd> 或 <kbd>点击画面</kbd> 转向</span>
+        <span><kbd>点击画作</kbd> / <kbd>E</kbd> 赏画</span>
+        <span><kbd>Shift</kbd> 快走</span>
+        <span><kbd>C</kbd> 目录</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Artwork Inspection Lightbox Modal -->
+  <div id="artwork-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="modal-backdrop"></div>
+    <div class="modal-shell">
+      <button id="modal-close" class="modal-close" aria-label="关闭">✕</button>
+      <div class="modal-image-pane">
+        <div class="modal-frame-outer">
+          <img id="modal-img" src="" alt="" />
+        </div>
+        <div class="modal-nav-arrows">
+          <button id="modal-prev" class="modal-arrow" title="上一幅 (←)">‹ 上一幅</button>
+          <span id="modal-counter" class="modal-counter">1 / 44</span>
+          <button id="modal-next" class="modal-arrow" title="下一幅 (→)">下一幅 ›</button>
+        </div>
+      </div>
+      <div class="modal-info-pane">
+        <div class="modal-era-badge" id="modal-era">POST-IMPRESSIONISM</div>
+        <h2 class="modal-title-zh" id="modal-title-zh">星月奶蛙夜</h2>
+        <div class="modal-title-en" id="modal-title-en">The Starry Night Milk Frog</div>
+        <div class="modal-meta">
+          <div class="meta-row"><span>致敬原作</span><strong id="modal-orig">仿 星月夜</strong></div>
+          <div class="meta-row"><span>原画大师</span><strong id="modal-artist">Vincent van Gogh</strong></div>
+          <div class="meta-row"><span>创作年代</span><strong id="modal-year">1889</strong></div>
+          <div class="meta-row"><span>所在展厅</span><strong id="modal-hall">中庭 · 镇馆之宝厅</strong></div>
+        </div>
+        <div class="modal-divider"></div>
+        <p class="modal-story" id="modal-story"></p>
+        <div class="modal-footer-actions">
+          <button id="modal-teleport" class="primary-gold-btn">走到此画正前方</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Catalog Drawer -->
+  <div id="catalog-drawer" class="catalog-drawer hidden">
+    <div class="catalog-backdrop" id="catalog-backdrop"></div>
+    <div class="catalog-panel">
+      <div class="catalog-header">
+        <div>
+          <div class="catalog-eyebrow">CURATORIAL ARCHIVE · 44 OIL PAINTINGS</div>
+          <h2>全馆油画藏品目录</h2>
+        </div>
+        <button id="catalog-close" class="modal-close">✕</button>
+      </div>
+      <div class="catalog-tabs" id="catalog-tabs">
+        <button class="cat-tab active" data-filter="all">全部 (44)</button>
+        <button class="cat-tab" data-filter="atrium">中庭 (4)</button>
+        <button class="cat-tab" data-filter="renaissance_baroque">文艺复兴与巴洛克 (10)</button>
+        <button class="cat-tab" data-filter="rococo_romantic">洛可可与浪漫 (10)</button>
+        <button class="cat-tab" data-filter="realism_preraph">写实与拉斐尔前派 (10)</button>
+        <button class="cat-tab" data-filter="impression_modern">印象派与现代 (10)</button>
+      </div>
+      <div class="catalog-grid" id="catalog-grid"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
