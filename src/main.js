@@ -119,6 +119,7 @@ setTimeout(() => {
 
 // Navigation Controller, Minimap & Audio
 const controller = new GalleryController(camera, renderer.domElement, colliders, scene);
+controller.bindMovementJoystick(document.getElementById('movement-joystick'));
 const audio = new GalleryAudio();
 
 let activeHall = 'atrium';
@@ -157,7 +158,7 @@ const markVisited = (entry) => {
 enterBtn.addEventListener('click', () => {
   entranceOverlay.classList.add('fade-out');
   hud.classList.remove('hidden');
-  controller.enabled = true;
+  controller.setEnabled(true);
 });
 
 // Wing Quick-Jump Buttons
@@ -219,7 +220,7 @@ function openModal(index) {
   if (!entry) return;
   currentModalIndex = index;
   modalOpen = true;
-  controller.enabled = false;
+  controller.setEnabled(false);
   controller.exitPointerLock();
   markVisited(entry);
 
@@ -243,7 +244,7 @@ function closeModal() {
   modalOpen = false;
   modal.classList.add('hidden');
   if (!catalogOpen && entranceOverlay.classList.contains('fade-out')) {
-    controller.enabled = true;
+    controller.setEnabled(true);
   }
 }
 
@@ -300,7 +301,7 @@ function renderCatalog(filter) {
 
 function openCatalog() {
   catalogOpen = true;
-  controller.enabled = false;
+  controller.setEnabled(false);
   controller.exitPointerLock();
   renderCatalog(currentCatalogFilter);
   catalogDrawer.classList.remove('hidden');
@@ -310,7 +311,7 @@ function closeCatalog() {
   catalogOpen = false;
   catalogDrawer.classList.add('hidden');
   if (!modalOpen && entranceOverlay.classList.contains('fade-out')) {
-    controller.enabled = true;
+    controller.setEnabled(true);
   }
 }
 

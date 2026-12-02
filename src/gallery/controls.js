@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import nipplejs from 'nipplejs';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 /**
@@ -30,6 +31,8 @@ export class GalleryController {
     this.onModeChange = null;
 
     this.keys = {};
+    this.touchMovement = new THREE.Vector2();
+    this.lookTouchId = null;
     this.velocity = new THREE.Vector3();
     this.walkPhase = 0;
     this.idlePhase = 0;
@@ -133,6 +136,47 @@ export class GalleryController {
     if (this.onModeChange) this.onModeChange(mode);
   }
 
+  setEnabled(enabled) {
+    this.enabled = enabled;
+    if (!enabled) {
+      this.touchMovement.set(0, 0);
+      this.lookTouchId = null;
+    }
+  }
+
+  bindMovementJoystick(zone) {
+    const joystick = nipplejs.create({
+      zone,
+      mode: 'static',
+      position: { left: '50%', top: '50%' },
+      size: 96,
+      color: getComputedStyle(zone).getPropertyValue('--gold').trim(),
+      restOpacity: 0.8,
+      dynamicPage: true,
+    });
+
+    joystick.on('move', ({ data: { vector } }) => {
+      if (!this.enabled) return;
+      const strength = Math.hypot(vector.x, vector.y);
+      if (strength <= 0.12) {
+        this.touchMovement.set(0, 0);
+        return;
+      }
+      this.stopTour();
+      this.glide = null;
+      this.touchMovement.set(vector.x, vector.y).multiplyScalar(
+        (Math.min(strength, 1) - 0.12) / (0.88 * strength)
+      );
+    });
+
+    const reset = () => this.touchMovement.set(0, 0);
+    joystick.on('end', reset);
+    window.addEventListener('blur', reset);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) reset();
+    });
+  }
+
   _bindEvents() {
     window.addEventListener('keydown', (e) => {
       if (!this.enabled) return;
@@ -191,10 +235,11 @@ export class GalleryController {
     this.domElement.addEventListener(
       'touchstart',
       (e) => {
-        if (!this.enabled || e.touches.length !== 1) return;
-        this.isDragging = true;
+        if (!this.enabled || this.lookTouchId !== null) return;
+        const touch = e.changedTouches[0];
+        this.lookTouchId = touch.identifier;
         this.dragMoved = false;
-        this.lastPointer = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        this.lastPointer = { x: touch.clientX, y: touch.clientY };
       },
       { passive: true }
     );
@@ -202,19 +247,25 @@ export class GalleryController {
     this.domElement.addEventListener(
       'touchmove',
       (e) => {
-        if (!this.enabled || !this.isDragging || e.touches.length !== 1) return;
-        const dx = e.touches[0].clientX - this.lastPointer.x;
-        const dy = e.touches[0].clientY - this.lastPointer.y;
+        if (!this.enabled || this.lookTouchId === null) return;
+        const touch = Array.from(e.changedTouches).find((touch) => touch.identifier === this.lookTouchId);
+        if (!touch) return;
+        const dx = touch.clientX - this.lastPointer.x;
+        const dy = touch.clientY - this.lastPointer.y;
         if (Math.abs(dx) > 2 || Math.abs(dy) > 2) this.dragMoved = true;
-        this.lastPointer = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        this.lastPointer = { x: touch.clientX, y: touch.clientY };
         this._rotate(dx * 0.0045, dy * 0.0045);
       },
       { passive: true }
     );
 
-    this.domElement.addEventListener('touchend', () => {
-      this.isDragging = false;
-    });
+    const endTouchLook = (e) => {
+      if (Array.from(e.changedTouches).some((touch) => touch.identifier === this.lookTouchId)) {
+        this.lookTouchId = null;
+      }
+    };
+    this.domElement.addEventListener('touchend', endTouchLook);
+    this.domElement.addEventListener('touchcancel', endTouchLook);
   }
 
   _rotate(dYaw, dPitch) {
@@ -411,9 +462,11 @@ export class GalleryController {
       return;
     }
 
-    // Keyboard movement relative to camera yaw
-    const forward = (this.keys.KeyW || this.keys.ArrowUp ? 1 : 0) - (this.keys.KeyS || this.keys.ArrowDown ? 1 : 0);
-    const strafe = (this.keys.KeyD || this.keys.ArrowRight ? 1 : 0) - (this.keys.KeyA || this.keys.ArrowLeft ? 1 : 0);
+    // Keyboard and joystick movement relative to camera yaw
+    const keyForward = (this.keys.KeyW || this.keys.ArrowUp ? 1 : 0) - (this.keys.KeyS || this.keys.ArrowDown ? 1 : 0);
+    const keyStrafe = (this.keys.KeyD || this.keys.ArrowRight ? 1 : 0) - (this.keys.KeyA || this.keys.ArrowLeft ? 1 : 0);
+    const forward = keyForward + this.touchMovement.y;
+    const strafe = keyStrafe + this.touchMovement.x;
     const speed = this.keys.ShiftLeft || this.keys.ShiftRight ? 7.0 : 4.2;
 
     const moveDir = new THREE.Vector3();
@@ -422,7 +475,7 @@ export class GalleryController {
       const cosY = Math.cos(this.yaw);
       moveDir.x = -sinY * forward + cosY * strafe;
       moveDir.z = -cosY * forward - sinY * strafe;
-      moveDir.normalize().multiplyScalar(speed);
+      moveDir.clampLength(0, 1).multiplyScalar(speed);
     }
 
     const accel = 1 - Math.exp(-12 * clampedDt);

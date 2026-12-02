@@ -44,6 +44,10 @@ html, body {
   cursor: grabbing;
 }
 
+#canvas-container canvas {
+  touch-action: none;
+}
+
 /* Entrance Overlay */
 .entrance-overlay {
   position: fixed;
@@ -465,6 +469,48 @@ kbd {
   font-size: 11px;
   color: rgba(220, 210, 195, 0.75);
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+.movement-joystick,
+.touch-controls-hint {
+  display: none;
+}
+
+@media (any-pointer: coarse) {
+  .entrance-controls-grid,
+  .controls-bar {
+    display: none;
+  }
+
+  .touch-controls-hint {
+    display: block;
+    margin-top: 12px;
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+
+  .hud-bottom {
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    transform: none;
+    max-width: none;
+    pointer-events: none;
+  }
+
+  .wing-nav {
+    pointer-events: auto;
+  }
+
+  .movement-joystick {
+    display: block;
+    position: relative;
+    width: 112px;
+    height: 112px;
+    align-self: flex-start;
+    pointer-events: auto;
+    touch-action: none;
+  }
 }
 
 /* Artwork Detail Modal */
