@@ -156,6 +156,7 @@ const markVisited = (entry) => {
 // Entrance & UI Interactions
 // =========================================================================
 enterBtn.addEventListener('click', () => {
+  document.body.classList.add('gallery-entered');
   entranceOverlay.classList.add('fade-out');
   hud.classList.remove('hidden');
   controller.setEnabled(true);

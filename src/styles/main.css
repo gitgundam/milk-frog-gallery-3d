@@ -49,8 +49,8 @@ html, body {
 }
 
 @media (any-pointer: fine) {
-  .third-person-moving,
-  .third-person-moving * {
+  .gallery-entered,
+  .gallery-entered * {
     cursor: none !important;
   }
 }
