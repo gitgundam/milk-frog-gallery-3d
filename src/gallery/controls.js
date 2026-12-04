@@ -193,6 +193,11 @@ export class GalleryController {
       this.keys[e.code] = false;
     });
 
+    window.addEventListener('blur', () => {
+      this.keys = {};
+      document.body.classList.remove('third-person-moving');
+    });
+
     document.addEventListener('pointerlockchange', () => {
       this.isPointerLocked = document.pointerLockElement === this.domElement;
     });
@@ -412,6 +417,14 @@ export class GalleryController {
     const clampedDt = Math.min(dt, 0.05);
     this.idlePhase += clampedDt * 2.2;
 
+    const keyForward = (this.keys.KeyW || this.keys.ArrowUp ? 1 : 0) - (this.keys.KeyS || this.keys.ArrowDown ? 1 : 0);
+    const keyStrafe = (this.keys.KeyD || this.keys.ArrowRight ? 1 : 0) - (this.keys.KeyA || this.keys.ArrowLeft ? 1 : 0);
+    document.body.classList.toggle(
+      'third-person-moving',
+      this.enabled && this.mode === 'third' && !this.glide && !this.tourActive &&
+      (keyForward !== 0 || keyStrafe !== 0)
+    );
+
     // Handle active smooth glide (teleport or guided tour)
     if (this.glide) {
       this.glide.elapsed += clampedDt;
@@ -463,8 +476,6 @@ export class GalleryController {
     }
 
     // Keyboard and joystick movement relative to camera yaw
-    const keyForward = (this.keys.KeyW || this.keys.ArrowUp ? 1 : 0) - (this.keys.KeyS || this.keys.ArrowDown ? 1 : 0);
-    const keyStrafe = (this.keys.KeyD || this.keys.ArrowRight ? 1 : 0) - (this.keys.KeyA || this.keys.ArrowLeft ? 1 : 0);
     const forward = keyForward + this.touchMovement.y;
     const strafe = keyStrafe + this.touchMovement.x;
     const speed = this.keys.ShiftLeft || this.keys.ShiftRight ? 7.0 : 4.2;

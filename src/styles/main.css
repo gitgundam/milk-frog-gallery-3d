@@ -48,6 +48,13 @@ html, body {
   touch-action: none;
 }
 
+@media (any-pointer: fine) {
+  .third-person-moving,
+  .third-person-moving * {
+    cursor: none !important;
+  }
+}
+
 /* Entrance Overlay */
 .entrance-overlay {
   position: fixed;
