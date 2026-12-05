@@ -281,13 +281,14 @@ export class GalleryController {
     this.pitch = THREE.MathUtils.clamp(this.pitch - dPitch, minP, maxP);
   }
 
-  requestPointerLock() {
-    if (this.domElement.requestPointerLock) {
-      try {
-        this.domElement.requestPointerLock();
-      } catch {
-        // Fallback drag-to-look remains active
-      }
+  async requestPointerLock() {
+    if (!this.domElement.requestPointerLock) return false;
+    try {
+      await this.domElement.requestPointerLock();
+      return true;
+    } catch {
+      // Drag-to-look remains available if the browser denies the request.
+      return false;
     }
   }
 

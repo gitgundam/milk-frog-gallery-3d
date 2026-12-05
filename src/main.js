@@ -155,11 +155,15 @@ const markVisited = (entry) => {
 // =========================================================================
 // Entrance & UI Interactions
 // =========================================================================
-enterBtn.addEventListener('click', () => {
-  document.body.classList.add('gallery-entered');
+const mousePointer = window.matchMedia('(any-pointer: fine)');
+
+enterBtn.addEventListener('click', (e) => {
   entranceOverlay.classList.add('fade-out');
   hud.classList.remove('hidden');
   controller.setEnabled(true);
+  if (mousePointer.matches && e.pointerType !== 'touch') {
+    controller.requestPointerLock();
+  }
 });
 
 // Wing Quick-Jump Buttons
@@ -339,26 +343,24 @@ window.addEventListener('mousemove', (e) => {
   pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
 });
 
-renderer.domElement.addEventListener('click', (e) => {
+renderer.domElement.addEventListener('click', async (e) => {
   if (!controller.enabled || modalOpen || catalogOpen) return;
   if (controller.dragMoved) return; // Ignore end of a drag-to-look gesture
 
-  // Check if clicking directly on a painting
-  const ndc = controller.isPointerLocked ? centerNDC : pointerNDC;
+  if (!controller.isPointerLocked && mousePointer.matches && e.pointerType !== 'touch') {
+    if (await controller.requestPointerLock()) return;
+    if (!controller.enabled) return;
+  }
+
+  const ndc = controller.isPointerLocked
+    ? centerNDC
+    : pointerNDC.set((e.clientX / window.innerWidth) * 2 - 1, 1 - (e.clientY / window.innerHeight) * 2);
   raycaster.setFromCamera(ndc, camera);
   const hits = raycaster.intersectObjects(interactables, false);
   if (hits.length > 0 && hits[0].distance < 14) {
     const idx = hits[0].object.userData.paintingIndex;
     openModal(idx);
-    return;
   }
-
-  // Double-click or shift-click can enter pointer lock if desired; single click on empty wall stays smooth
-});
-
-renderer.domElement.addEventListener('dblclick', () => {
-  if (!controller.enabled || modalOpen || catalogOpen) return;
-  controller.requestPointerLock();
 });
 
 window.addEventListener('keydown', (e) => {
@@ -374,7 +376,9 @@ window.addEventListener('keydown', (e) => {
   }
   if (!controller.enabled) return;
 
-  if (e.code === 'KeyE' && hoveredEntry) {
+  if (e.code === 'Escape' && controller.isPointerLocked) {
+    controller.exitPointerLock();
+  } else if (e.code === 'KeyE' && hoveredEntry) {
     openModal(hoveredEntry.index);
   } else if (e.code === 'KeyC') {
     openCatalog();

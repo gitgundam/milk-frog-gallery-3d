@@ -48,13 +48,6 @@ html, body {
   touch-action: none;
 }
 
-@media (any-pointer: fine) {
-  .gallery-entered,
-  .gallery-entered * {
-    cursor: none !important;
-  }
-}
-
 /* Entrance Overlay */
 .entrance-overlay {
   position: fixed;
