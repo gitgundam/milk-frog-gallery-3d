@@ -5,6 +5,7 @@ import { mountPaintings } from './gallery/paintings.js';
 import { GalleryController } from './gallery/controls.js';
 import { GalleryMinimap } from './gallery/minimap.js';
 import { GalleryAudio } from './gallery/audio.js';
+import { triggerThanosSnap, resetCardSnapStyles } from './gallery/thanosSnap.js';
 
 const ERA_LABELS = {
   renaissance: 'Renaissance · 文艺复兴',
@@ -75,6 +76,7 @@ const catalogGrid = document.getElementById('catalog-grid');
 const btnUpdateNotice = document.getElementById('btn-update-notice');
 const updateModal = document.getElementById('update-modal');
 const updateModalBackdrop = document.getElementById('update-modal-backdrop');
+const updateModalCard = updateModal?.querySelector('.update-modal-card');
 const updateModalClose = document.getElementById('update-modal-close');
 const updateModalConfirm = document.getElementById('update-modal-confirm');
 
@@ -329,18 +331,24 @@ function closeCatalog() {
 }
 
 // =========================================================================
-// Update Announcement Modal
+// Update Announcement Modal (with Thanos Snap Disintegration)
 // =========================================================================
+let updateModalSnapping = false;
+
 function openUpdateModal() {
-  if (!updateModal) return;
+  if (!updateModal || updateModalSnapping) return;
+  resetCardSnapStyles(updateModalCard, updateModalBackdrop);
   updateModalOpen = true;
   controller.setEnabled(false);
   controller.exitPointerLock();
   updateModal.classList.remove('hidden');
 }
 
-function closeUpdateModal() {
-  if (!updateModal) return;
+async function closeUpdateModal() {
+  if (!updateModal || !updateModalOpen || updateModalSnapping) return;
+  updateModalSnapping = true;
+  await triggerThanosSnap(updateModal, updateModalCard, updateModalBackdrop);
+  updateModalSnapping = false;
   updateModalOpen = false;
   updateModal.classList.add('hidden');
   if (!modalOpen && !catalogOpen && entranceOverlay.classList.contains('fade-out')) {
