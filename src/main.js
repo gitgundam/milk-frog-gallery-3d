@@ -71,6 +71,13 @@ const catalogClose = document.getElementById('catalog-close');
 const catalogTabs = document.getElementById('catalog-tabs');
 const catalogGrid = document.getElementById('catalog-grid');
 
+// Update announcement modal elements
+const btnUpdateNotice = document.getElementById('btn-update-notice');
+const updateModal = document.getElementById('update-modal');
+const updateModalBackdrop = document.getElementById('update-modal-backdrop');
+const updateModalClose = document.getElementById('update-modal-close');
+const updateModalConfirm = document.getElementById('update-modal-confirm');
+
 // =========================================================================
 // Three.js Scene Setup
 // =========================================================================
@@ -127,6 +134,7 @@ let hoveredEntry = null;
 let currentModalIndex = -1;
 let modalOpen = false;
 let catalogOpen = false;
+let updateModalOpen = Boolean(updateModal && !updateModal.classList.contains('hidden'));
 
 const teleportToHall = (hallId) => {
   const meta = HALL_META[hallId];
@@ -248,7 +256,7 @@ function openModal(index) {
 function closeModal() {
   modalOpen = false;
   modal.classList.add('hidden');
-  if (!catalogOpen && entranceOverlay.classList.contains('fade-out')) {
+  if (!catalogOpen && !updateModalOpen && entranceOverlay.classList.contains('fade-out')) {
     controller.setEnabled(true);
   }
 }
@@ -315,10 +323,35 @@ function openCatalog() {
 function closeCatalog() {
   catalogOpen = false;
   catalogDrawer.classList.add('hidden');
-  if (!modalOpen && entranceOverlay.classList.contains('fade-out')) {
+  if (!modalOpen && !updateModalOpen && entranceOverlay.classList.contains('fade-out')) {
     controller.setEnabled(true);
   }
 }
+
+// =========================================================================
+// Update Announcement Modal
+// =========================================================================
+function openUpdateModal() {
+  if (!updateModal) return;
+  updateModalOpen = true;
+  controller.setEnabled(false);
+  controller.exitPointerLock();
+  updateModal.classList.remove('hidden');
+}
+
+function closeUpdateModal() {
+  if (!updateModal) return;
+  updateModalOpen = false;
+  updateModal.classList.add('hidden');
+  if (!modalOpen && !catalogOpen && entranceOverlay.classList.contains('fade-out')) {
+    controller.setEnabled(true);
+  }
+}
+
+btnUpdateNotice?.addEventListener('click', openUpdateModal);
+updateModalClose?.addEventListener('click', closeUpdateModal);
+updateModalBackdrop?.addEventListener('click', closeUpdateModal);
+updateModalConfirm?.addEventListener('click', closeUpdateModal);
 
 btnCatalog.addEventListener('click', openCatalog);
 catalogClose.addEventListener('click', closeCatalog);
@@ -344,7 +377,7 @@ window.addEventListener('mousemove', (e) => {
 });
 
 renderer.domElement.addEventListener('click', async (e) => {
-  if (!controller.enabled || modalOpen || catalogOpen) return;
+  if (!controller.enabled || modalOpen || catalogOpen || updateModalOpen) return;
   if (controller.dragMoved) return; // Ignore end of a drag-to-look gesture
 
   if (!controller.isPointerLocked && mousePointer.matches && e.pointerType !== 'touch') {
@@ -364,6 +397,10 @@ renderer.domElement.addEventListener('click', async (e) => {
 });
 
 window.addEventListener('keydown', (e) => {
+  if (updateModalOpen) {
+    if (e.code === 'Escape' || e.code === 'Enter') closeUpdateModal();
+    return;
+  }
   if (modalOpen) {
     if (e.code === 'Escape') closeModal();
     else if (e.code === 'ArrowLeft') modalPrev.click();
@@ -426,7 +463,7 @@ function animate() {
   }
 
   // Raycast for hover crosshair & auto-marking visited paintings
-  if (controller.enabled && !modalOpen && !catalogOpen) {
+  if (controller.enabled && !modalOpen && !catalogOpen && !updateModalOpen) {
     raycaster.setFromCamera(controller.isPointerLocked ? centerNDC : pointerNDC, camera);
     const hits = raycaster.intersectObjects(interactables, false);
     if (hits.length > 0 && hits[0].distance < 13) {
